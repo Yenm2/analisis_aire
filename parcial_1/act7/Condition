@@ -1,0 +1,26 @@
+import threading
+import time
+
+condicion = threading.Condition()
+sistema_listo = False
+
+def consumidor(id_hilo):
+    global sistema_listo
+    with condicion:
+        while not sistema_listo:
+            print(f"[Worker {id_hilo}] Sistema en pausa. Durmiendo...")
+            condicion.wait()
+        print(f"*** [Worker {id_hilo}] Despertó y está ejecutando tareas.")
+
+def controlador():
+    global sistema_listo
+    time.sleep(2)
+    with condicion:
+        print("\n[Controlador] Verificaciones completas. Reactivando a todos los workers...\n")
+        sistema_listo = True
+        condicion.notify_all() # Despierta a todos los que hicieron wait()
+
+# Lanzamos 3 workers
+for i in range(3): threading.Thread(target=consumidor, args=(i,)).start()
+# Lanzamos el controlador
+threading.Thread(target=controlador).start()

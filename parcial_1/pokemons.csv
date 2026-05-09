@@ -1,0 +1,11 @@
+id,name,base_experience,ability
+1,bulbasaur,64,overgrow
+2,ivysaur,142,overgrow
+3,venusaur,236,overgrow
+4,charmander,62,blaze
+5,charmeleon,142,blaze
+6,charizard,240,blaze
+7,squirtle,63,torrent
+8,wartortle,142,torrent
+9,blastoise,239,torrent
+10,caterpie,39,shield-dust
