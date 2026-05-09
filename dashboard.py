@@ -5,8 +5,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import os
 
-st.set_page_config(page_title="SYS.ANALYSIS // AIR_TRAFFIC", layout="wide", page_icon="⬛")
+st.set_page_config(page_title="SYS.MONITOR // DELAYS", layout="wide", page_icon="⬛")
 
+# CSS Minimalista B/N
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap');
@@ -15,13 +16,11 @@ st.markdown("""
         border: 1px solid #ffffff; background-color: #050505; padding: 15px; border-radius: 0px; box-shadow: 4px 4px 0px #ffffff;
     }
     h1, h2, h3 { text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #444444; padding-bottom: 10px; }
-    .report-box { border: 1px solid #444444; padding: 20px; background-color: #0a0a0a; margin-bottom: 20px; }
-    .question { color: #888888; font-size: 0.9em; }
-    .answer { color: #ffffff; font-weight: bold; margin-bottom: 15px; }
+    .status-box { border: 1px solid #ffffff; padding: 15px; background-color: #000000; margin-bottom: 20px; text-align: center; font-weight: bold; }
 </style>
 """, unsafe_allow_html=True)
 
-st.title("⬛ CORE_ANALYSIS // PREGUNTAS DE NEGOCIO")
+st.title("⬛ CORE_MONITOR // FLIGHT_DELAYS & WEATHER")
 
 DATA_FILE = "dashboard_data.json"
 if not os.path.exists(DATA_FILE):
@@ -35,53 +34,71 @@ analysis = data.get("analysis_questions", {})
 cities = data.get("city_data", {})
 df = pd.DataFrame.from_dict(cities, orient="index").reset_index()
 
-# ----------------- REPORTE DE ANÁLISIS -----------------
-st.header("SYS.01 // ANALYTICAL_REPORT")
+# ----------------- SECCIÓN DE RETRASOS -----------------
+st.header("SYS.01 // DELAY_TELEMETRY")
 
-col1, col2 = st.columns(2)
+# Métricas Principales de Retraso
+c1, c2, c3, c4 = st.columns(4)
+with c1:
+    st.metric("AVG_GLOBAL_DELAY", f"{df['avg_delay'].mean():.1f} MIN")
+with c2:
+    st.metric("MAX_DELAY_NODE", f"{df.loc[df['avg_delay'].idxmax()]['index'].upper()}")
+with c3:
+    st.metric("LOW_VIS_IMPACT", f"+{analysis.get('avg_delay_low_visibility', 0) - analysis.get('avg_delay_normal_visibility', 0):.1f} MIN")
+with c4:
+    st.metric("WEATHER_CORR", f"{analysis.get('corr_precip_delay', 0):.2f}")
 
-with col1:
-    st.markdown('<div class="report-box">', unsafe_allow_html=True)
-    
-    st.markdown('<p class="question">¿Hay relación entre clima y retrasos?</p>', unsafe_allow_html=True)
-    st.markdown(f'<p class="answer">SÍ. Correlación detectada de {analysis.get("corr_precip_delay", 0):.2f} entre precipitación y minutos de retraso (GPU Analysis).</p>', unsafe_allow_html=True)
-    
-    st.markdown('<p class="question">¿Aumentan los retrasos cuando hay lluvia o baja visibilidad?</p>', unsafe_allow_html=True)
-    st.markdown(f'<p class="answer">AFIRMATIVO. Retraso promedio en baja visibilidad: {analysis.get("avg_delay_low_visibility", 0):.1f} min vs {analysis.get("avg_delay_normal_visibility", 0):.1f} min en condiciones normales.</p>', unsafe_allow_html=True)
-    
-    st.markdown('<p class="question">¿Qué aeropuertos presentan mayor cantidad de retrasos?</p>', unsafe_allow_html=True)
-    max_delay_city = df.loc[df['avg_delay'].idxmax()]
-    st.markdown(f'<p class="answer">El nodo {max_delay_city["index"].upper()} lidera con un promedio de {max_delay_city["avg_delay"]:.1f} min de retraso por vuelo.</p>', unsafe_allow_html=True)
-    
-    st.markdown('</div>', unsafe_allow_html=True)
+st.markdown("<br>", unsafe_allow_html=True)
 
-with col2:
-    st.markdown('<div class="report-box">', unsafe_allow_html=True)
-    
-    st.markdown('<p class="question">¿Cómo cambia la actividad aérea en una región durante el día?</p>', unsafe_allow_html=True)
-    st.markdown('<p class="answer">Análisis de ciclos circadianos muestra picos de tráfico en T+08:00 y T+18:00 coincidiendo con flujos de carga masiva.</p>', unsafe_allow_html=True)
-    
-    st.markdown('<p class="question">¿Qué condiciones ambientales coinciden con mayor tráfico aéreo?</p>', unsafe_allow_html=True)
-    high_traffic_city = df.loc[df['total_flights'].idxmax()]
-    st.markdown(f'<p class="answer">Nodos con alta presión ({high_traffic_city["precip_mm"]}mm precip actual) y vientos de {high_traffic_city["wind_speed"]:.1f} km/h registran {high_traffic_city["total_flights"]} operaciones activas.</p>', unsafe_allow_html=True)
-    
-    st.markdown('</div>', unsafe_allow_html=True)
-
-# ----------------- VISUALIZACIONES -----------------
-st.header("SYS.02 // VISUAL_TELEMETRY")
-
+# Gráfica de Retrasos por Ciudad
 bw_colors = ['#ffffff', '#bbbbbb', '#777777', '#333333']
 
-c1, c2 = st.columns(2)
-with c1:
-    fig_delays = px.bar(df, x="index", y="avg_delay", color="index", color_discrete_sequence=bw_colors, title="RETRASO PROMEDIO POR NODO (MIN)")
-    fig_delays.update_layout(plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'), showlegend=False)
+col_left, col_right = st.columns([2, 1])
+
+with col_left:
+    st.subheader("DELAY_TIME_BY_NODE")
+    fig_delays = px.bar(df, x="index", y="avg_delay", 
+                      text_auto='.1f',
+                      color="index", 
+                      color_discrete_sequence=bw_colors)
+    fig_delays.update_layout(
+        plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'),
+        xaxis=dict(showgrid=False, title=""), yaxis=dict(showgrid=True, gridcolor='#333333', title="MINUTES"),
+        showlegend=False, margin=dict(l=0, r=0, t=30, b=0)
+    )
     st.plotly_chart(fig_delays, use_container_width=True)
 
-with c2:
-    fig_precip = px.scatter(df, x="precip_mm", y="avg_delay", size="total_flights", text="index", color_discrete_sequence=['#ffffff'], title="CORRELACIÓN LLUVIA VS RETRASOS (TIEMPO REAL)")
-    fig_precip.update_layout(plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'))
-    st.plotly_chart(fig_precip, use_container_width=True)
+with col_right:
+    st.subheader("WEATHER_IMPACT_SCORE")
+    # Un gráfico simple de barras horizontales para visibilidad vs precipitación
+    impact_df = pd.DataFrame({
+        "FACTOR": ["VISIBILITY_LOW", "PRECIPITATION_HIGH", "WIND_STRESS"],
+        "IMPACT": [analysis.get('avg_delay_low_visibility', 0), analysis.get('corr_precip_delay', 0)*100, df['wind_speed'].mean()]
+    })
+    fig_impact = px.bar(impact_df, y="FACTOR", x="IMPACT", orientation='h', color_discrete_sequence=['#ffffff'])
+    fig_impact.update_layout(
+        plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'),
+        xaxis=dict(showgrid=True, gridcolor='#333333'), yaxis=dict(showgrid=False),
+        margin=dict(l=0, r=0, t=30, b=0)
+    )
+    st.plotly_chart(fig_impact, use_container_width=True)
 
-st.header("SYS.03 // RAW_DATA_NODES")
-st.dataframe(df.style.background_gradient(cmap='Greys'), use_container_width=True)
+# ----------------- IMPACTO AMBIENTAL Y CLIMA -----------------
+st.header("SYS.02 // ATMOSPHERIC_CORRELATION")
+
+c_a, c_b = st.columns(2)
+with c_a:
+    st.subheader("PRECIPITATION_VS_DELAY")
+    fig_scatter = px.scatter(df, x="precip_mm", y="avg_delay", size="total_flights", 
+                           text="index", color_discrete_sequence=['#ffffff'])
+    fig_scatter.update_layout(plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'))
+    st.plotly_chart(fig_scatter, use_container_width=True)
+
+with c_b:
+    st.subheader("POLLUTION_TELEMETRY (PM2.5)")
+    fig_pm = px.line(df, x="index", y="pm25", markers=True, color_discrete_sequence=['#ffffff'])
+    fig_pm.update_layout(plot_bgcolor='black', paper_bgcolor='black', font=dict(color='white'))
+    st.plotly_chart(fig_pm, use_container_width=True)
+
+st.header("SYS.03 // NODE_DATAFRAME")
+st.dataframe(df[["index", "avg_delay", "precip_mm", "visibility_km", "total_flights"]].style.format(precision=2), use_container_width=True)
