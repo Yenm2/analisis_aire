@@ -11,7 +11,7 @@ try:
     import cupy as cp
     HAS_GPU = True
 except ImportError:
-    import numpy as cp # Fallback if no CUDA available
+    import numpy as cp # Alternativa si no hay CUDA disponible
     HAS_GPU = False
 
 # ==========================================
