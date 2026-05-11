@@ -73,6 +73,8 @@ async def ingest_realtime_data(cities):
 # ==========================================
 # 3. Fase de Aceleración de Cálculos (CUDA)
 # ==========================================
+print("GPU DETECTADA:", cp.cuda.runtime.getDeviceProperties(0)['name'])
+print("USANDO CUDA:", HAS_GPU)
 def calculate_historical_correlation_gpu():
     """Ejecuta operaciones masivas en GPU para responder preguntas de análisis"""
     n_records = 1_000_000
